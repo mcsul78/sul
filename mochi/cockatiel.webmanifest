@@ -1,0 +1,23 @@
+{
+  "name": "왕관앵무 키우기",
+  "short_name": "왕관앵무",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff4dc",
+  "theme_color": "#fff2d8",
+  "icons": [
+    {
+      "src": "./cockatiel-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./cockatiel-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
