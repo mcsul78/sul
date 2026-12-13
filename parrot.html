@@ -272,7 +272,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-fami
 (function(){try{var nj=document.getElementById('nojs');if(nj)nj.style.display='none';var p=function(n){return(n<10?'0':'')+n};var c=document.getElementById('clk');var f=function(){var n=new Date();c.innerHTML=p(n.getHours())+':'+p(n.getMinutes())+'<small>:'+p(n.getSeconds())+'</small>'};f();setInterval(f,1000)}catch(e){}})();
 </script>
 <script>
-try{
+try{(function(){
 const $=s=>document.querySelector(s);
 const KEY='cockatiel-clock-v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -520,7 +520,7 @@ function start(){
  initDb();
 }
 start();
-}catch(err){try{document.getElementById('bub').textContent='앗, 오류가 났어요: '+err.message}catch(e){}}
+})()}catch(err){try{document.getElementById('bub').textContent='앗, 오류가 났어요: '+err.message}catch(e){}}
 </script>
 </body>
 </html>
