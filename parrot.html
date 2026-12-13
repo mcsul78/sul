@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>왕관앵무새 시계</title>
 <meta name="claude:search" content="왕관앵무새를 키우는 다마고치 스타일의 탁상 시계입니다. 큰 디지털 시계 아래 새장 속 앵무새가 시간대에 맞춰 일어나고 자며, 매일 아침 7시에 밥을 달라고 조릅니다. 모이 주기, 새장 청소, 퇴근 후 놀아주기, 미스트 샤워, 방목 비행, 수면등 켜기로 돌보고 알람도 맞출 수 있습니다. 볏의 각도로 기분을 보여 주는 가상 애완동물 시계입니다.">
@@ -182,18 +183,18 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-fami
    <ellipse cx="291" cy="215" rx="20" ry="3.5" fill="#bfe6fb"/>
    <g id="fly"><g id="shk">
     <svg id="bird" x="125" y="101" width="150" height="195" viewBox="0 0 200 260" overflow="visible">
-     <g id="tail"><path d="M120 170L180 252L164 259L106 186Z" fill="var(--tl)"/>
+     <g id="tail"><path d="M120 170L180 252L164 259L106 186Z" data-f="tl" fill="#5c5f64"/>
       <g id="tbar" stroke="#f1d36a" stroke-width="3"><path d="M140 205l10-7M150 219l10-7M160 233l10-7"/></g></g>
-     <ellipse cx="108" cy="138" rx="40" ry="58" transform="rotate(-20 108 138)" fill="var(--bd)"/>
-     <ellipse cx="96" cy="150" rx="24" ry="42" transform="rotate(-20 96 150)" fill="var(--bl)"/>
-     <g id="wing"><path d="M108 96C152 104 164 168 148 212C130 198 106 160 108 96Z" fill="var(--wg)"/>
+     <ellipse cx="108" cy="138" rx="40" ry="58" transform="rotate(-20 108 138)" data-f="bd" fill="#8d9095"/>
+     <ellipse cx="96" cy="150" rx="24" ry="42" transform="rotate(-20 96 150)" data-f="bl" fill="#a2a5a9"/>
+     <g id="wing"><path d="M108 96C152 104 164 168 148 212C130 198 106 160 108 96Z" data-f="wg" fill="#6c6f75"/>
       <path d="M117 112C140 121 149 146 143 165C132 153 119 137 117 112Z" fill="#f6f3ec" opacity=".92"/></g>
      <path d="M96 198q3 9 11 4M110 200q3 9 11 4" stroke="#b39a90" stroke-width="5" stroke-linecap="round" fill="none"/>
-     <g id="crest" style="transform-origin:86px 50px" stroke="var(--cr)" stroke-width="6" stroke-linecap="round" fill="none">
+     <g id="crest" style="transform-origin:86px 50px" data-s="cr" stroke="#f0c730" stroke-width="6" stroke-linecap="round" fill="none">
       <path d="M88 52C86 32 82 18 72 2"/><path d="M93 52C93 32 91 16 86 -2"/><path d="M83 54C77 38 70 28 59 20"/></g>
-     <circle cx="84" cy="74" r="30" fill="var(--bd)"/>
-     <ellipse cx="76" cy="73" rx="25" ry="28" fill="var(--hd)"/>
-     <circle cx="70" cy="88" r="9.5" fill="var(--ck)"/>
+     <circle cx="84" cy="74" r="30" data-f="bd" fill="#8d9095"/>
+     <ellipse cx="76" cy="73" rx="25" ry="28" data-f="hd" fill="#f4d03f"/>
+     <circle cx="70" cy="88" r="9.5" data-f="ck" fill="#ee6f22"/>
      <path d="M55 75C44 77 43 90 51 95C51 89 55 85 61 85Z" fill="#a8998b"/>
      <path d="M54 88C56 93 61 93 63 88Z" fill="#877b70"/>
      <g id="eo"><circle cx="68" cy="69" r="5" fill="#1b1b1d"/><circle cx="66.4" cy="67.3" r="1.7" fill="#fff"/></g>
@@ -273,6 +274,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-fami
 </script>
 <script>
 try{(function(){
+'use strict';
 const $=s=>document.querySelector(s);
 const KEY='cockatiel-clock-v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -409,7 +411,7 @@ function renderMood(){
 function bar(l,v,txt,bad){return `<div class="st"><span>${l}</span><span class="tr"><i class="${bad?'low':''}" style="width:${Math.round(v)}%"></i></span><b>${txt}</b></div>`}
 function renderAll(){
  const n=new Date(),ph=phase(n),v=VAR[S.variant]||VAR.male,b=$('#bird');
- for(const k of['hd','cr','ck','bd','bl','wg','tl'])b.style.setProperty('--'+k,v[k]);
+ b.querySelectorAll('[data-f]').forEach(el=>el.setAttribute('fill',v[el.getAttribute('data-f')]));b.querySelectorAll('[data-s]').forEach(el=>el.setAttribute('stroke',v[el.getAttribute('data-s')]));
  $('#tbar').style.display=v.bars?'':'none';
  $('#ttl').textContent=S.name+'의 하루';
  $('#dt').textContent=(n.getMonth()+1)+'월 '+n.getDate()+'일 '+WD[n.getDay()]+'요일';
