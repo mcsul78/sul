@@ -233,6 +233,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-fami
   <div class="alist" id="alist"></div>
   <div class="form">
    <div class="row"><input type="time" id="at" value="07:00" aria-label="알람 시각"><input type="text" id="al" placeholder="알람 이름 (예: 출근 준비)" maxlength="30" aria-label="알람 이름"></div>
+   <div class="row"><select id="asong" aria-label="알람 소리"></select><button id="aprev" type="button">미리 듣기</button></div>
    <div class="days" id="days"></div>
    <div class="row"><button class="prim" id="asave">알람 추가</button><button id="acancel" hidden>편집 취소</button><span class="note" style="margin:0">요일을 안 고르면 매일 울려요</span></div>
   </div>
@@ -263,6 +264,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-fami
 </section>
 </main>
 
+<audio id="aud" preload="none" playsinline></audio>
 <div class="ring" id="ring" hidden role="dialog" aria-modal="true" aria-labelledby="rt">
  <div><div class="t" id="rt">07:00</div><p id="rl">알람</p>
   <div class="row"><button class="prim" id="rstop">끄기</button><button id="rsnz">5분 뒤 다시</button></div></div>
@@ -369,11 +371,17 @@ function act(id){const a=ACTS.find(x=>x.id===id);if(!a)return;if(!a.night&&!awak
 function callFood(){S.morning=true;setEv({crest:'up',text:'밥줘, 밥줘!'},15000);chirp(3);speak('밥줘, 밥줘!');setTimeout(()=>{chirp(3);speak('밥줘, 밥줘!')},5000);addLog('아침 7시, 밥줘 밥줘!');save(true)}
 function fright(){S.frights++;S.joy=clamp(S.joy-8);setEv({crest:'up',fright:1,text:'푸드덕! 깜짝 놀랐어요… 수면등을 켜 주세요'},6000);chirp(4);addLog('밤중에 깜짝 놀랐어요 (수면등 꺼짐)');save(true)}
 
+const SONGS=[{id:'bird',n:'앵무새 휘파람 (기본)'},{id:'hotbbang',n:'호빵 Hot Bbang',f:'sounds/hotbbang.mp3'},{id:'samgyeopsal',n:'삼겹살 맛좋아',f:'sounds/samgyeopsal.mp3'},{id:'snowflower',n:'눈꽃 (Snow Flower)',f:'sounds/snowflower.mp3'}];
+const song=id=>SONGS.find(x=>x.id===id)||SONGS[0];
+const aud=$('#aud');let previewing=false;
+function playSong(id,loop){const g=song(id);if(!g.f)return false;try{if(aud.getAttribute('src')!==g.f)aud.src=g.f;aud.loop=!!loop;aud.muted=false;aud.currentTime=0;const pr=aud.play();if(pr&&pr.catch)pr.catch(()=>{});return true}catch(e){return false}}
+function stopSong(){try{aud.pause()}catch(e){}previewing=false;const b=$('#aprev');if(b)b.textContent='미리 듣기'}
+function unlockAudio(){try{if(!aud.getAttribute('src'))aud.src=SONGS[1].f;aud.muted=true;const pr=aud.play();if(pr&&pr.then)pr.then(()=>{if(!ringing&&!previewing){aud.pause()}aud.muted=false}).catch(()=>{aud.muted=false})}catch(e){}}
 let ringing=null,ringT=null;
-function ring(label,t){ringing={label,t};$('#rt').textContent=t;$('#rl').textContent=(label||'알람')+' · 일어나! 일어나!';$('#ring').hidden=false;setEv({crest:'up',fright:0,text:'일어나! 일어나!'},60000);let i=0;const go=()=>{chirp(3);if(i++%4===0)speak((label||'알람')+'. 일어나!')};go();clearInterval(ringT);ringT=setInterval(go,1600);clearTimeout(ring.auto);ring.auto=setTimeout(stopRing,5*60e3);addLog('알람: '+(label||t));$('#rstop').focus()}
-function stopRing(){clearInterval(ringT);ringT=null;ringing=null;$('#ring').hidden=true;ev=null;renderMood()}
+function ring(label,t,sg){ringing={label,t,sg};const hasSong=S.sound&&playSong(sg,true);$('#rt').textContent=t;$('#rl').textContent=(label||'알람')+' · 일어나! 일어나!';$('#ring').hidden=false;setEv({crest:'up',fright:0,text:'일어나! 일어나!'},60000);let i=0;const go=()=>{if(hasSong){if(i++===0)chirp(2);return}chirp(3);if(i++%4===0)speak((label||'알람')+'. 일어나!')};go();clearInterval(ringT);ringT=setInterval(go,1600);clearTimeout(ring.auto);ring.auto=setTimeout(stopRing,5*60e3);addLog('알람: '+(label||t)+(song(sg).f?' · '+song(sg).n:''));$('#rstop').focus()}
+function stopRing(){stopSong();clearInterval(ringT);ringT=null;ringing=null;$('#ring').hidden=true;ev=null;renderMood()}
 $('#rstop').onclick=()=>{stopRing();save(true)};
-$('#rsnz').onclick=()=>{const l=ringing?ringing.label:'';stopRing();S.snz=Date.now()+5*60e3;S.snzLabel=l;addLog('5분 뒤 다시 알려 줄게요');save(true);renderAll()};
+$('#rsnz').onclick=()=>{const l=ringing?ringing.label:'',g=ringing?ringing.sg:'bird';stopRing();S.snz=Date.now()+5*60e3;S.snzLabel=l;S.snzSong=g;addLog('5분 뒤 다시 알려 줄게요');save(true);renderAll()};
 
 let lastMin=-1;
 function onMinute(n){
@@ -382,8 +390,8 @@ function onMinute(n){
   else if(S.fed===0&&(m-420)%20===0&&m>420){chirp(2);speak('밥줘, 밥줘!');setEv({crest:'up',text:'밥줘, 밥줘!'},8000)}}
  if(m===1250&&!S.light)setEv({crest:'mid',text:'곧 잘 시간이에요. 수면등 켜 주세요'},60000);
  if(ph==='sleep'&&!S.light&&Math.random()<.02)fright();
- for(const a of S.alarms){if(a.on&&a.t===hm&&(!a.days.length||a.days.includes(n.getDay()))&&a.last!==k){a.last=k;if(!a.days.length&&a.once)a.on=false;ring(a.label,a.t);save(true)}}
- if(S.snz&&Date.now()>=S.snz){const l=S.snzLabel;S.snz=0;ring(l,hm);save(true)}
+ for(const a of S.alarms){if(a.on&&a.t===hm&&(!a.days.length||a.days.includes(n.getDay()))&&a.last!==k){a.last=k;if(!a.days.length&&a.once)a.on=false;ring(a.label,a.t,a.song);save(true)}}
+ if(S.snz&&Date.now()>=S.snz){const l=S.snzLabel;S.snz=0;ring(l,hm,S.snzSong);save(true)}
  if(m%2===0)save();
  renderAll();
 }
@@ -452,7 +460,7 @@ function renderAll(){
 function dayTxt(d){if(!d.length)return'매일';const s=[...d].sort().join();if(s==='1,2,3,4,5')return'주중';if(s==='0,6')return'주말';return[...d].sort().map(i=>WD[i]).join(' ')}
 function renderAlarms(){
  const L=[...S.alarms].sort((a,b)=>toM(a.t)-toM(b.t));
- let h=L.map(a=>`<div class="al ${a.on?'':'off'}"><span class="swrap"><button class="sw" data-tg="${esc(a.id)}" aria-pressed="${a.on}" aria-label="${esc(a.t)} 알람 켜기/끄기"></button></span><div><span class="t">${esc(a.t)}</span><div class="l"><strong>${esc(a.label||'알람')}</strong>${dayTxt(a.days)}</div></div><div class="b"><button data-ed="${esc(a.id)}">편집</button><button data-del="${esc(a.id)}">삭제</button></div></div>`).join('');
+ let h=L.map(a=>`<div class="al ${a.on?'':'off'}"><span class="swrap"><button class="sw" data-tg="${esc(a.id)}" aria-pressed="${a.on}" aria-label="${esc(a.t)} 알람 켜기/끄기"></button></span><div><span class="t">${esc(a.t)}</span><div class="l"><strong>${esc(a.label||'알람')}</strong>${dayTxt(a.days)} · ${esc(song(a.song).n)}</div></div><div class="b"><button data-ed="${esc(a.id)}">편집</button><button data-del="${esc(a.id)}">삭제</button></div></div>`).join('');
  if(S.snz)h+=`<p class="note">다시 알림: ${pad(new Date(S.snz).getHours())}:${pad(new Date(S.snz).getMinutes())}</p>`;
  $('#alist').innerHTML=h||'<p class="note" style="margin:0">아직 알람이 없어요. 아래에서 시각을 골라 추가하세요.</p>';
 }
@@ -462,15 +470,19 @@ let fdays=[],editId=null;
 function renderDays(){$('#days').innerHTML=WD.map((w,i)=>`<button data-d="${i}" aria-pressed="${fdays.includes(i)}">${w}</button>`).join('')}
 $('#days').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;fdays=fdays.includes(d)?fdays.filter(x=>x!==d):[...fdays,d];renderDays()};
 $('#asave').onclick=()=>{const t=$('#at').value;if(!t)return;const label=$('#al').value.trim();
- if(editId){const a=S.alarms.find(x=>x.id===editId);if(a)Object.assign(a,{t,label,days:[...fdays],on:true,last:''})}
- else S.alarms.push({id:'a'+Date.now(),t,label,days:[...fdays],on:true,last:''});
+ if(editId){const a=S.alarms.find(x=>x.id===editId);if(a)Object.assign(a,{t,label,song:$('#asong').value,days:[...fdays],on:true,last:''})}
+ else S.alarms.push({id:'a'+Date.now(),t,label,song:$('#asong').value,days:[...fdays],on:true,last:''});
  addLog('알람 '+t+' '+(editId?'수정':'추가'));resetForm();save(true);renderAll()};
-function resetForm(){editId=null;fdays=[];$('#al').value='';$('#asave').textContent='알람 추가';$('#acancel').hidden=true;renderDays()}
+function resetForm(){editId=null;fdays=[];$('#al').value='';$('#asong').value='hotbbang';stopSong();$('#asave').textContent='알람 추가';$('#acancel').hidden=true;renderDays()}
+$('#asong').innerHTML=SONGS.map(g=>`<option value="${g.id}">${g.n}</option>`).join('');$('#asong').value='hotbbang';
+$('#asong').onchange=()=>{if(previewing)stopSong()};
+$('#aprev').onclick=()=>{if(previewing){stopSong();return}const id=$('#asong').value;if(!S.sound){S.sound=true;sndBtn();save(true)}actx();if(song(id).f){if(playSong(id,false)){previewing=true;$('#aprev').textContent='멈추기'}}else{chirp(3)}};
+aud.addEventListener('ended',()=>{if(previewing)stopSong()});
 $('#acancel').onclick=resetForm;
 $('#alist').onclick=e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tg){const a=S.alarms.find(x=>x.id===t.dataset.tg);if(a){a.on=!a.on;a.last=''}}
  else if(t.dataset.del){S.alarms=S.alarms.filter(x=>x.id!==t.dataset.del);if(editId===t.dataset.del)resetForm()}
- else if(t.dataset.ed){const a=S.alarms.find(x=>x.id===t.dataset.ed);if(a){editId=a.id;fdays=[...a.days];$('#at').value=a.t;$('#al').value=a.label;$('#asave').textContent='알람 저장';$('#acancel').hidden=false;renderDays();$('#at').focus()}return}
+ else if(t.dataset.ed){const a=S.alarms.find(x=>x.id===t.dataset.ed);if(a){editId=a.id;fdays=[...a.days];$('#at').value=a.t;$('#al').value=a.label;$('#asong').value=song(a.song).id;$('#asave').textContent='알람 저장';$('#acancel').hidden=false;renderDays();$('#at').focus()}return}
  save(true);renderAll()};
 
 $('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)};
@@ -484,8 +496,8 @@ let rsArm=0;$('#reset').onclick=e=>{if(Date.now()-rsArm>4000){rsArm=Date.now();e
 
 /* sound + wake lock */
 function sndBtn(){const b=$('#snd');b.setAttribute('aria-pressed',S.sound);b.textContent=S.sound?'소리 켜짐':'소리 꺼짐'}
-$('#snd').onclick=()=>{S.sound=!S.sound;sndBtn();if(S.sound){actx();chirp(2)}save(true)};
-document.addEventListener('pointerdown',()=>{if(S.sound)actx()});
+$('#snd').onclick=()=>{S.sound=!S.sound;sndBtn();if(S.sound){actx();unlockAudio();chirp(2)}else stopSong();save(true)};
+let unl=false;document.addEventListener('pointerdown',()=>{if(S.sound){actx();if(!unl){unl=true;unlockAudio()}}});
 let wlock=null;
 $('#wl').onclick=async e=>{const b=e.currentTarget;if(wlock){try{await wlock.release()}catch(x){}wlock=null;b.setAttribute('aria-pressed','false');b.textContent='화면 켜두기';return}
  try{wlock=await navigator.wakeLock.request('screen');b.setAttribute('aria-pressed','true');b.textContent='화면 켜둠';wlock.addEventListener('release',()=>{wlock=null;b.setAttribute('aria-pressed','false');b.textContent='화면 켜두기'})}catch(x){b.textContent='설정 > 디스플레이 > 자동 잠금: 안 함'}};
