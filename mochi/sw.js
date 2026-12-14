@@ -1,14 +1,14 @@
 'use strict';
-const prefix='mochi-sul-offline-',cacheName=prefix+'db7360d76ee1a4ae0a';
+const prefix='mochi-sul-offline-',cacheName=prefix+'990f816752a43bacbe';
 const address=path=>new URL(path,self.registration.scope).href;
 const pages=[''];
 const extras=['cockatiel.webmanifest','cockatiel-180.png','cockatiel-192.png','cockatiel-512.png'];
 async function storeFile(cache,path){
- const response=await fetch(address(path)+(path?'':'?bundle=db7360d76ee1a4ae0a'),{cache:'no-store',credentials:'same-origin'});
+ const response=await fetch(address(path)+(path?'':'?bundle=990f816752a43bacbe'),{cache:'no-store',credentials:'same-origin'});
  if(!response.ok||response.redirected)throw new Error('Game file unavailable');
  if(pages.includes(path)){
   const text=await response.clone().text();
-  if(!text.includes('name="cockatiel-app" content="offline-v1"')||!text.includes('COCO_CHECK')||!text.includes('tune-go-crazy')||!text.includes('tune-snow-flower')||!text.includes('initSongPanel')||!text.includes('routineTick')||!text.includes('</html>'))throw new Error('Incomplete game page');
+  if(!text.includes('name="cockatiel-app" content="offline-v1"')||!text.includes('COCO_CHECK')||!text.includes('tune-go-crazy')||!text.includes('tune-snow-flower')||!text.includes('startDesk')||!text.includes('initSongPanel')||!text.includes('routineTick')||!text.includes('</html>'))throw new Error('Incomplete game page');
  }else if(path.endsWith('.png')){
   if(!(response.headers.get('content-type')||'').startsWith('image/png'))throw new Error('Invalid icon');
  }else if((await response.clone().json()).start_url!=='./')throw new Error('Invalid manifest');
